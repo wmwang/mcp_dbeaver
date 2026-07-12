@@ -1,0 +1,15 @@
+# 業務語意字典 —— 團隊手動維護，改完即生效（server 每次查詢重讀，不用重啟）
+# key 建議用「表名」或「欄位名」；agent 用 get_glossary 以關鍵字搜尋 key 與內容。
+#
+# 以下是範例格式，請替換成實際的 MES 語意：
+
+LOT_STS:
+  description: Lot 狀態碼（範例，請替換為實際定義）
+  values:
+    W1: "Hold（範例）"
+    R0: "Run（範例）"
+
+WIPLOT:
+  description: WIP Lot 主表（範例）
+  joins:
+    - "WIPLOT.LOT_ID = LOTHIS.LOT_ID（Lot 歷程）"

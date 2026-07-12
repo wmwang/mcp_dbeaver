@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: db-mcp-server
+  ai:
+    mcp:
+      server:
+        name: db-mcp
+        version: 0.1.0
+        protocol: STREAMABLE
+        type: SYNC
+        annotation-scanner:
+          enabled: true
+
+mcp-db:
+  query-timeout-seconds: 30
+  default-max-rows: 100
+  hard-max-rows: 1000
+  connections:
+    mes-db2:
+      url: jdbc:db2://CHANGE_ME:50000/MESDB
+      username: ${MES_DB2_USER:}
+      password: ${MES_DB2_PASS:}
+      dialect: DB2
+      description: 半導體 MES 主資料庫（test 區）
+      read-only: true
+    erp-oracle:
+      url: jdbc:oracle:thin:@//CHANGE_ME:1521/ORCLPDB
+      username: ${ORA_USER:}
+      password: ${ORA_PASS:}
+      dialect: ORACLE
+      description: Oracle 資料庫（test 區）
+      read-only: true
+
+logging:
+  level:
+    AUDIT: info

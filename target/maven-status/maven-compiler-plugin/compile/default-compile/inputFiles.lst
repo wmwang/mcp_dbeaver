@@ -1,0 +1,9 @@
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/DbMcpApplication.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/config/ConnectionRegistry.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/config/McpDbProperties.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/dialect/Db2Dialect.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/dialect/Dialect.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/dialect/OracleDialect.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/sql/SqlGuard.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/tools/DbTools.java
+/Users/isosoman/Documents/repo/mcp_dbeaver/src/main/java/com/example/dbmcp/tools/GlossaryTools.java
