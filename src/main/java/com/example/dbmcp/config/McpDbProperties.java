@@ -32,6 +32,9 @@ public class McpDbProperties {
         private String description = "";
         private boolean readOnly = true;
 
+        /** 是否開放 execute_dml（INSERT/UPDATE/DELETE）。開啟時該連線應設 read-only: false 並使用具寫入權限的帳號 */
+        private boolean allowDml = false;
+
         public String getUrl() { return url; }
         public void setUrl(String url) { this.url = url; }
         public String getUsername() { return username; }
@@ -44,6 +47,8 @@ public class McpDbProperties {
         public void setDescription(String description) { this.description = description; }
         public boolean isReadOnly() { return readOnly; }
         public void setReadOnly(boolean readOnly) { this.readOnly = readOnly; }
+        public boolean isAllowDml() { return allowDml; }
+        public void setAllowDml(boolean allowDml) { this.allowDml = allowDml; }
     }
 
     public int getQueryTimeoutSeconds() { return queryTimeoutSeconds; }

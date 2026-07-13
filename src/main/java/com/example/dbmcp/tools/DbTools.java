@@ -12,6 +12,9 @@ import com.example.dbmcp.config.ConnectionRegistry;
 import com.example.dbmcp.config.McpDbProperties;
 import com.example.dbmcp.sql.SqlGuard;
 
+import io.modelcontextprotocol.server.McpSyncServerExchange;
+import io.modelcontextprotocol.spec.McpSchema;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -42,7 +45,8 @@ public class DbTools {
                 "connectionId", id,
                 "dialect", def.getDialect().name(),
                 "description", def.getDescription(),
-                "readOnly", def.isReadOnly())));
+                "readOnly", def.isReadOnly(),
+                "allowDml", def.isAllowDml())));
         return out;
     }
 
@@ -226,6 +230,68 @@ public class DbTools {
         out.put("elapsedMs", ms);
         out.put("rows", rows);
         return out;
+    }
+
+    @McpTool(name = "execute_dml",
+            description = """
+                    執行單一 INSERT / UPDATE / DELETE（限 allow-dml: true 的連線）。
+                    執行前會經過使用者反向確認（Elicitation），使用者拒絕即中止。
+                    查詢請一律用 execute_sql，不要用這個工具。""",
+            annotations = @McpTool.McpAnnotations(
+                    title = "執行寫入 SQL（需使用者確認）",
+                    readOnlyHint = false,
+                    destructiveHint = true,
+                    idempotentHint = false,
+                    openWorldHint = false))
+    public Map<String, Object> executeDml(
+            McpSyncServerExchange exchange,
+            @McpToolParam(description = "連線 ID（該連線需 allow-dml: true）", required = true) String connectionId,
+            @McpToolParam(description = "單一 INSERT / UPDATE / DELETE 語句", required = true) String sql) {
+        var def = registry.definition(connectionId);
+        if (def == null) {
+            registry.dataSource(connectionId); // 丟出帶可用連線清單的錯誤訊息
+        }
+        if (!def.isAllowDml()) {
+            throw new IllegalArgumentException(
+                    "連線 " + connectionId + " 未開放寫入（allow-dml: false），此為設定層白名單，需管理者在 application.yml 開啟");
+        }
+        if (def.isReadOnly()) {
+            throw new IllegalStateException(
+                    "連線 " + connectionId + " 標記 read-only: true，無法寫入；開放 DML 的連線請設 read-only: false 並使用具寫入權限的帳號");
+        }
+        SqlGuard.DmlInfo info = SqlGuard.assertDml(sql);
+
+        long t0 = System.currentTimeMillis();
+        McpSchema.ElicitResult confirm = exchange.createElicitation(McpSchema.ElicitRequest.builder()
+                .message("""
+                        ⚠️ AI 即將對資料庫執行寫入操作，請人工確認：
+
+                        連線：%s（%s）
+                        操作：%s
+                        目標表：%s
+                        SQL：
+                        %s
+                        """.formatted(connectionId, def.getDescription(), info.type(), info.table(), sql))
+                .requestedSchema(Map.of(
+                        "type", "object",
+                        "properties", Map.of("confirm", Map.of(
+                                "type", "boolean",
+                                "description", "確認執行此 " + info.type() + "？")),
+                        "required", List.of("confirm")))
+                .build());
+
+        boolean accepted = confirm.action() == McpSchema.ElicitResult.Action.ACCEPT
+                && confirm.content() != null
+                && Boolean.TRUE.equals(confirm.content().get("confirm"));
+        if (!accepted) {
+            audit(connectionId, "execute_dml(rejected:" + confirm.action() + ")", sql, t0);
+            return Map.of("executed", false,
+                    "reason", "使用者未確認（" + confirm.action() + "），操作已中止。請勿擅自重試，先與使用者討論。");
+        }
+
+        int affected = registry.jdbc(connectionId, 0).update(sql);
+        audit(connectionId, "execute_dml(confirmed)", sql, t0);
+        return Map.of("executed", true, "type", info.type(), "table", info.table(), "affectedRows", affected);
     }
 
     @McpTool(name = "explain_plan", description = "查看 SQL 的執行計畫與成本，不實際執行。查詢 MES 大表前先用這個確認有走索引。")

@@ -123,6 +123,7 @@ public List<Map<String, Object>> getLotHistory(
 | 4. 資源上限 | `setMaxRows`(≤1000)+ `setQueryTimeout`(30s),JDBC statement 層 | 巨量回傳撐爆 agent context、慢查詢佔死 DB |
 | 5. 高基數保護 | `profile_column` 先查抽樣內相異值數,>1000 拒絕 | 對識別碼欄位做無意義的 GROUP BY |
 | 6. 審計 | `AUDIT` logger:conn、tool、SQL、耗時 | 事後追查 |
+| 7. DML 三重關卡 | `execute_dml`:連線層 `allow-dml` 白名單 → JSqlParser 僅放行單一 INSERT/UPDATE/DELETE → **Elicitation 使用者反向確認**(拒絕即中止並留審計) | 未經人工確認的寫入 |
 
 改 `SqlGuard` 時注意:**不要用字串 startsWith("SELECT") 之類的判斷取代 parser**;
 之後若要開放 test 區 DML,是把白名單放寬(允許 `Insert`/`Update` 類),不是拆掉這層。
@@ -137,6 +138,11 @@ public List<Map<String, Object>> getLotHistory(
 3. **search.maven.org 索引過時**:查依賴版本以 `repo1.maven.org/maven2/.../maven-metadata.xml` 為準。
 4. **Hikari `initializationFailTimeout(-1)`**:必設。否則任何一條 DB 連不上,整個 server 起不來;
    設了之後連線問題延後到第一次真正使用該連線時才報。
+5. **Spring Boot 4 用 Jackson 3**:`ObjectMapper` 的套件是 `tools.jackson.databind`,
+   不是 Jackson 2 的 `com.fasterxml.jackson.databind`,照舊寫會編譯失敗。
+6. **Elicitation 需要 client 支援**:tool 方法多收一個 `McpSyncServerExchange` 參數
+   (Spring AI 自動注入,不會出現在 tool 的參數 schema 裡),呼叫 `createElicitation()`;
+   不支援 elicitation 的 client 打 `execute_dml` 會失敗,`execute_sql` 等唯讀工具不受影響。
 
 ## 8. 建置、執行、煙霧測試
 

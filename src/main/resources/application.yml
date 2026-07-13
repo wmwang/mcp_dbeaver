@@ -26,6 +26,7 @@ mcp-db:
       dialect: DB2
       description: 半導體 MES 主資料庫（test 區）
       read-only: true
+      allow-dml: false   # 開放 execute_dml 時設 true，並將 read-only 改 false + 換具寫入權限的帳號
     erp-oracle:
       url: jdbc:oracle:thin:@//CHANGE_ME:1521/ORCLPDB
       username: ${ORA_USER:}

@@ -4,7 +4,10 @@ import java.util.regex.Pattern;
 
 import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.statement.Statement;
+import net.sf.jsqlparser.statement.delete.Delete;
+import net.sf.jsqlparser.statement.insert.Insert;
 import net.sf.jsqlparser.statement.select.Select;
+import net.sf.jsqlparser.statement.update.Update;
 
 /**
  * execute_sql 的防線：只放行單一 SELECT / WITH 查詢。
@@ -37,6 +40,28 @@ public final class SqlGuard {
         if (DB2_DATA_CHANGE_REF.matcher(sql).find()) {
             throw new IllegalArgumentException("不允許 data-change table reference（FINAL/NEW/OLD TABLE）");
         }
+    }
+
+    /** execute_dml 解析結果：語句類型 + 目標表，供 Elicitation 確認訊息使用 */
+    public record DmlInfo(String type, String table) {
+    }
+
+    /** execute_dml 的防線：只放行單一 INSERT / UPDATE / DELETE，回傳解析摘要 */
+    public static DmlInfo assertDml(String sql) {
+        Statement stmt;
+        try {
+            stmt = CCJSqlParserUtil.parse(sql);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("SQL 無法解析（僅允許單一 INSERT / UPDATE / DELETE）: " + e.getMessage());
+        }
+        return switch (stmt) {
+            case Insert ins -> new DmlInfo("INSERT", ins.getTable().getFullyQualifiedName());
+            case Update upd -> new DmlInfo("UPDATE", upd.getTable().getFullyQualifiedName());
+            case Delete del -> new DmlInfo("DELETE", del.getTable().getFullyQualifiedName());
+            default -> throw new IllegalArgumentException(
+                    "只允許 INSERT / UPDATE / DELETE，收到: " + stmt.getClass().getSimpleName()
+                            + "（查詢請改用 execute_sql）");
+        };
     }
 
     /** schema / table / column 這類會拼進 SQL 的識別字，擋掉注入 */

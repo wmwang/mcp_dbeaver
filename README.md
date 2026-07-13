@@ -13,7 +13,7 @@
 - Spring AI 2.0.0(MCP Java SDK 1.0.x,Streamable HTTP transport)
 - HikariCP 多連線池、JSqlParser SQL 白名單
 
-## Tools(9 個)
+## Tools(10 個)+ Resources(1 個)
 
 | Tool | 說明 |
 |---|---|
@@ -25,7 +25,10 @@
 | `profile_column` | 欄位值分佈(抽樣 5 萬筆、DB 端聚合;高基數欄位自動拒絕) |
 | `get_glossary` | **業務語意字典**(`glossary.yml`,團隊維護):狀態碼意義、欄位業務含義、join 關係 |
 | `execute_sql` | 唯讀查詢:僅單一 SELECT/WITH + row limit + 30s timeout |
+| `execute_dml` | 寫入(INSERT/UPDATE/DELETE):限 `allow-dml: true` 的連線,執行前 **Elicitation 使用者反向確認**,標 `destructiveHint` |
 | `explain_plan` | 執行計畫(查大表前先確認有走索引) |
+
+Resource:`db://connections` — 連線清單(JSON),client 可直接掛進 context。
 
 ## 啟動
 
